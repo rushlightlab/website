@@ -1,8 +1,79 @@
 ---
 import SectionHeading from './SectionHeading.astro';
+import ProjectLogo from './ProjectLogo.astro';
 import { PROJECTS, STATUS_LABEL, SITE } from '../data/site';
+import type { ProjectLogo as LogoKey } from '../data/site';
+import { svgFromGrid } from '../lib/pixel';
 
 const STATUS_DOT = { lit: 'bg-flame', kindling: 'bg-flame/50', spark: 'bg-ash' } as const;
+const PROJECT_LOGO_TONE: Record<LogoKey, string> = {
+  kinglet: 'text-flame-deep dark:text-flame',
+  kova: 'text-ink dark:text-bone',
+};
+const PROJECT_LOGO_ON_DARK: Record<LogoKey, string> = {
+  kinglet: 'text-flame',
+  kova: 'text-bone',
+};
+
+// Illustrative bucket contents for the Kova panel — not real data, and not connected to Kova.
+const KOVA_PHOTO = svgFromGrid(
+  [
+    'cccccccccccccc',
+    'cccccccccccccc',
+    'ccccccffcccccc',
+    'cccccffffccccc',
+    'ccccccffcccccc',
+    'tttttffffttttt',
+    'aaaaaffffaaaaa',
+    'aaaaaaaaaaaaaa',
+    'eeeeeeeeeeeeee',
+    'eeeeeeeeeeeeee',
+  ],
+  { c: '#121216', f: '#E9A94A', t: '#242430', a: '#7C7C88', e: '#C6552C' },
+  { cls: 'h-full w-full' },
+);
+const KOVA_FILES: {
+  name: string;
+  size: string;
+  modified: string;
+  art?: 'photo';
+  ext?: string;
+  tone?: string;
+  shared?: boolean;
+  selected?: boolean;
+}[] = [
+  { name: 'sunset.png', size: '3.4 MB', modified: '11/24/2026', art: 'photo', shared: true, selected: true },
+  { name: 'notes.md', size: '2 KB', modified: '11/21/2026', ext: 'MD', tone: 'text-ash' },
+  { name: 'brand-assets.zip', size: '2.1 MB', modified: '11/18/2026', ext: 'ZIP', tone: 'text-flame' },
+];
+const KOVA_SELECTED = KOVA_FILES.find((f) => f.selected) ?? KOVA_FILES[0];
+
+// Illustrative log data for the Kinglet panel — fictional services and messages, not real data.
+const KINGLET_VOLUME = [
+  16, 22, 28, 24, 34, 30, 26, 30, 36, 40, 34, 28, 30, 24, 28, 32, 30, 72, 34, 28, 32, 30, 26, 30, 34, 38, 42, 36, 30,
+  34, 28, 32, 36, 40, 38, 34, 30, 26, 30, 34, 40, 44, 38, 32, 36, 30, 34, 28, 32, 36, 40, 34, 30, 26, 24, 28, 32, 26,
+  22, 18,
+];
+const KINGLET_ACCENTS = new Set([9, 29, 46]);
+type KingletLevel = 'INFO' | 'WARN' | 'ERROR';
+const KINGLET_LEVEL_CLASS: Record<KingletLevel, string> = {
+  INFO: 'border-[#93C5A3]/40 bg-[#93C5A3]/10 text-[#93C5A3]',
+  WARN: 'border-flame/50 bg-flame/10 text-flame',
+  ERROR: 'border-[#E08A72]/40 bg-[#E08A72]/10 text-[#E08A72]',
+};
+const KINGLET_LOGS: { time: string; level: KingletLevel; service: string; msg: string }[] = [
+  { time: '19:21:47.312', level: 'INFO', service: 'api', msg: 'GET /api/projects · 200 · 84 ms' },
+  { time: '19:21:36.088', level: 'INFO', service: 'worker', msg: 'heartbeat · workers 3/3 · queue 12 · rss 84 MB · heap 32 MB · cpu 2%' },
+  { time: '19:21:34.905', level: 'INFO', service: 'api', msg: 'POST /api/uploads · 201 · 128 ms' },
+  { time: '19:21:28.641', level: 'INFO', service: 'web', msg: 'cache warm · 1,204 keys · 36 ms' },
+  { time: '19:21:16.227', level: 'WARN', service: 'worker', msg: 'retrying upstream (2/3) · 5 s backoff' },
+  { time: '19:21:04.833', level: 'ERROR', service: 'api', msg: 'upstream timeout after 5000 ms · route=/api/search' },
+  { time: '19:20:53.470', level: 'INFO', service: 'web', msg: 'session refreshed · 12 ms' },
+  { time: '19:20:41.159', level: 'INFO', service: 'api', msg: 'GET /api/projects · 200 · 62 ms' },
+  { time: '19:20:36.092', level: 'INFO', service: 'worker', msg: 'job finished · job=digest · 412 ms' },
+  { time: '19:20:30.946', level: 'INFO', service: 'api', msg: 'POST /api/webhooks · 202 · 18 ms' },
+  { time: '19:20:23.675', level: 'INFO', service: 'web', msg: 'deploy healthy · revision=abc123 · 0 restarts' },
+];
 ---
 
 <section id="projects" class="border-t border-ink/10 dark:border-line">
@@ -17,10 +88,13 @@ const STATUS_DOT = { lit: 'bg-flame', kindling: 'bg-flame/50', spark: 'bg-ash' }
     <div class="grid gap-6">
       {
         PROJECTS.map((p) => (
-          <article class:list={['grid overflow-hidden rounded-2xl border border-ink/10 dark:border-line', p.demo && 'lg:grid-cols-[1fr_1.15fr]']}>
-            <div class="flex flex-col p-7 sm:p-10">
+          <article class:list={['grid grid-cols-1 overflow-hidden rounded-2xl border border-ink/10 dark:border-line', p.demo && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]']}>
+            <div class="flex min-w-0 flex-col p-7 sm:p-10">
               <div class="mb-6 flex flex-wrap items-center gap-3">
-                <span class="font-mono text-2xl font-extrabold tracking-[0.12em] uppercase">{p.name}</span>
+                <span class="flex items-center gap-2.5">
+                  <ProjectLogo logo={p.logo} class:list={['h-7 w-7', PROJECT_LOGO_TONE[p.logo]]} />
+                  <span class="font-mono text-2xl font-extrabold tracking-[0.12em] uppercase">{p.name}</span>
+                </span>
                 <span class="inline-flex items-center gap-2 rounded bg-ink/5 px-2 py-1 font-mono text-[11px] tracking-[0.16em] uppercase dark:bg-char">
                   <span class:list={['h-2 w-2', STATUS_DOT[p.status]]} aria-hidden="true" />
                   {STATUS_LABEL[p.status]}
@@ -52,21 +126,234 @@ const STATUS_DOT = { lit: 'bg-flame', kindling: 'bg-flame/50', spark: 'bg-ash' }
             </div>
 
             {p.demo === 'log-tail' && (
-              <div class="border-t border-ink/10 bg-ink text-bone lg:border-t-0 lg:border-l dark:border-line">
-                <div class="flex h-11 items-center justify-between border-b border-line px-5 font-mono text-xs">
-                  <span class="text-ash">{p.name.toLowerCase()} · live tail</span>
-                  <span class="flex items-center gap-2 text-flame">
-                    <span class="h-2 w-2 animate-blink bg-flame" />
-                    streaming
+              <div class="flex h-full min-w-0 flex-col border-t border-ink/10 bg-ink text-bone lg:border-t-0 lg:border-l dark:border-line">
+                {/* window chrome */}
+                <div class="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line px-4">
+                  <span class="flex min-w-0 items-center gap-2">
+                    <ProjectLogo logo={p.logo} class:list={['h-4', PROJECT_LOGO_ON_DARK[p.logo]]} />
+                    <span class="shrink-0 font-mono text-[11px] font-extrabold tracking-[0.12em] uppercase">{p.name}</span>
+                    <span class="hidden items-center gap-1.5 font-mono text-[9px] sm:flex">
+                      <span class="rounded bg-bone/10 px-1.5 py-0.5 text-bone">/logs</span>
+                      <span class="text-ash">/monitors</span>
+                      <span class="text-ash">/settings</span>
+                    </span>
+                    <span class="hidden items-center gap-1 rounded border border-line px-1.5 py-0.5 font-mono text-[8px] text-ash md:flex">
+                      prod-log-01 <span aria-hidden="true">⌄</span>
+                    </span>
+                  </span>
+                  <span class="flex shrink-0 items-center gap-2 font-mono text-[8px]">
+                    <span class="hidden text-ash sm:inline">last 1h</span>
+                    <span class="flex items-center gap-1 text-[#93C5A3]">
+                      <span class="h-1.5 w-1.5 animate-blink bg-[#93C5A3]" />
+                      live
+                    </span>
+                    <span class="flex items-center gap-1 text-flame">↓ follow</span>
                   </span>
                 </div>
-                <div class="px-5 pt-4 pb-2 font-mono text-xs text-ash">
-                  <div class="flex items-center gap-2 rounded border border-line px-3 py-2">
-                    <span class="text-flame">/</span>
-                    <span>level:error OR timeout</span>
+
+                <div class="mx-3 mt-2 flex items-center gap-2 rounded border border-line bg-char/60 px-2.5 py-1.5">
+                  <svg
+                    class="h-2.5 w-2.5 shrink-0 text-ash"
+                    viewBox="0 0 12 12"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.2"
+                    aria-hidden="true"
+                  >
+                    <rect x="1.5" y="5.25" width="9" height="5.75" rx="1.25" />
+                    <path d="M3.75 5.25V3.5a2.25 2.25 0 0 1 4.5 0v1.75" />
+                  </svg>
+                  <span class="truncate font-mono text-[9px] text-bone/80">service:api OR service:worker OR service:web</span>
+                  <span class="ml-auto shrink-0 font-mono text-[10px] text-ash" aria-hidden="true">↻</span>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 px-3 pt-2 pb-1.5">
+                  <span class="flex min-w-0 items-center gap-1 font-mono text-[7px]">
+                    <span class="hidden rounded border border-line px-1 py-0.5 text-ash sm:inline">trace</span>
+                    <span class="hidden rounded border border-line px-1 py-0.5 text-ash sm:inline">debug</span>
+                    <span class="rounded border border-[#93C5A3]/40 bg-[#93C5A3]/10 px-1 py-0.5 text-[#93C5A3]">info</span>
+                    <span class="rounded border border-flame/50 bg-flame/10 px-1 py-0.5 text-flame">warn</span>
+                    <span class="rounded border border-[#E08A72]/40 bg-[#E08A72]/10 px-1 py-0.5 text-[#E08A72]">error</span>
+                    <span class="hidden rounded border border-[#E08A72]/30 px-1 py-0.5 text-[#E08A72]/80 sm:inline">fatal</span>
+                  </span>
+                  <span class="flex shrink-0 items-center gap-2 font-mono text-[8px] text-ash">
+                    <span class="hidden sm:inline">text in <span class="text-bone/70">message</span></span>
+                    <span class="hidden sm:inline">fields <span class="text-bone/70">both</span></span>
+                    <span class="text-bone/60">1,204 events</span>
+                  </span>
+                </div>
+
+                <div class="px-3 pb-1">
+                  <div class="flex items-center justify-between font-mono text-[8px] text-ash">
+                    <span>log volume</span>
+                    <span class="hidden sm:inline">drag to select</span>
+                  </div>
+                  <div class="mt-1 flex h-12 items-end gap-[2px] border-b border-line/70">
+                    {KINGLET_VOLUME.map((v, i) => (
+                      <span
+                        class:list={[
+                          'flex-1 rounded-[1px]',
+                          KINGLET_ACCENTS.has(i) ? 'bg-flame' : v > 55 ? 'bg-bone/40' : 'bg-bone/25',
+                        ]}
+                        style={`height:${v}%`}
+                      />
+                    ))}
+                  </div>
+                  <div class="mt-1 flex items-center justify-between font-mono text-[7px] text-ash/80">
+                    <span>06:55 PM</span>
+                    <span>07:55 PM</span>
                   </div>
                 </div>
-                <ol data-log-tail class="h-[264px] overflow-hidden px-5 pb-5 font-mono text-[12px] leading-6" aria-label="Illustrative log stream" />
+
+                <ol class="mt-1 flex-1 divide-y divide-line/50 overflow-hidden border-t border-line pb-1.5 font-mono" aria-label="Illustrative log stream">
+                  {KINGLET_LOGS.map((l) => (
+                    <li class="grid grid-cols-[58px_36px_38px_minmax(0,1fr)] items-center gap-2 px-3 py-[6px]">
+                      <span class="whitespace-nowrap text-[8px] text-ash">{l.time}</span>
+                      <span
+                        class:list={[
+                          'rounded-sm border py-px text-center text-[6px] tracking-[0.06em]',
+                          KINGLET_LEVEL_CLASS[l.level],
+                        ]}
+                      >
+                        {l.level}
+                      </span>
+                      <span class="text-[8px] text-ash">{l.service}</span>
+                      <span class="truncate text-[9px] text-bone/75">{l.msg}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+
+            {p.demo === 'bucket-browse' && (
+              <div class="flex h-full min-w-0 flex-col border-t border-ink/10 bg-ink text-bone lg:border-t-0 lg:border-l dark:border-line">
+                {/* window chrome */}
+                <div class="flex h-10 shrink-0 items-center justify-between border-b border-line px-4">
+                  <span class="flex items-center gap-2">
+                    <ProjectLogo logo={p.logo} class:list={['h-4', PROJECT_LOGO_ON_DARK[p.logo]]} />
+                    <span class="text-sm font-semibold tracking-tight">kova</span>
+                  </span>
+                  <span class="rounded border border-line px-1.5 py-0.5 font-mono text-[9px] text-ash">v0.2.0</span>
+                </div>
+
+                <div class="grid flex-1 sm:grid-cols-[1fr_196px]">
+                  {/* browser */}
+                  <div class="flex min-w-0 flex-col border-b border-line sm:border-r sm:border-b-0">
+                    <div class="flex items-center justify-between gap-2 px-4 pt-2.5 pb-2">
+                      <span class="flex min-w-0 items-center gap-1.5 font-mono text-[10px]">
+                        <span class="shrink-0 rounded border border-flame/50 px-1 py-px text-[8px] text-flame">R2</span>
+                        <span class="shrink-0 text-ash">kova</span>
+                        <span class="shrink-0 text-ash/40">›</span>
+                        <span class="hidden shrink-0 text-ash sm:inline">media</span>
+                        <span class="hidden shrink-0 text-ash/40 sm:inline">›</span>
+                        <span class="truncate">images</span>
+                        <span class="shrink-0 text-flame" aria-hidden="true">☆</span>
+                      </span>
+                      <span class="flex shrink-0 items-center gap-1.5">
+                        <span class="rounded border border-line px-1.5 py-0.5 font-mono text-[9px] text-ash">⌘K</span>
+                        <span class="rounded bg-flame px-2 py-1 font-sans text-[10px] font-semibold text-ink">↑ Upload</span>
+                      </span>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 border-y border-line px-4 py-1.5">
+                      <span class="flex items-center gap-2.5 font-sans text-[10px]">
+                        <span class="rounded bg-bone/10 px-1.5 py-0.5 text-bone">All 3</span>
+                        <span class="text-ash">Images 1</span>
+                        <span class="text-ash">Docs 2</span>
+                      </span>
+                      <span class="shrink-0 font-mono text-[9px] text-ash">3 objects · 5.5 MB</span>
+                    </div>
+
+                    <div class="grid grid-cols-[16px_minmax(0,1fr)_44px_62px] items-center gap-2 px-2 pt-2 pb-1 font-mono text-[9px] tracking-[0.1em] text-ash uppercase">
+                      <span />
+                      <span>Name ↑</span>
+                      <span class="text-right">Size</span>
+                      <span class="text-right">Modified</span>
+                    </div>
+
+                    <ul class="px-2 pb-1" aria-label="Illustrative bucket contents">
+                      {KOVA_FILES.map((f) => (
+                        <li
+                          class:list={[
+                            'grid grid-cols-[16px_minmax(0,1fr)_44px_62px] items-center gap-2 rounded-sm px-2 py-2',
+                            f.selected && 'bg-char shadow-[inset_0_0_0_1px_rgba(233,169,74,0.55)]',
+                          ]}
+                        >
+                          <span class="relative grid h-4 w-4 place-items-center overflow-hidden rounded-[2px] border border-line/70 bg-char font-mono text-[6px] uppercase">
+                            {f.art === 'photo' && <span class="absolute inset-0" set:html={KOVA_PHOTO} />}
+                            {f.ext && <span class={f.tone ?? 'text-ash'}>{f.ext}</span>}
+                          </span>
+                          <span class="flex min-w-0 items-center gap-1.5">
+                            <span class="truncate font-sans text-[11px] text-bone/90">{f.name}</span>
+                            {f.shared && (
+                              <span class="shrink-0 rounded border border-flame/50 bg-flame/10 px-1 py-px font-mono text-[7px] tracking-[0.08em] text-flame">
+                                SHARED
+                              </span>
+                            )}
+                          </span>
+                          <span class="text-right font-mono text-[9px] text-ash">{f.size}</span>
+                          <span class="text-right font-mono text-[9px] text-ash">{f.modified}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div class="mt-auto px-3 pb-3">
+                      <p class="rounded border border-dashed border-line px-3 py-1.5 text-center font-mono text-[9px] text-ash">
+                        Drop files or folders to upload
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* inspector */}
+                  <div class="flex min-w-0 flex-col px-3 py-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="flex min-w-0 items-center gap-1.5">
+                        <span class="truncate font-sans text-[11px] font-medium">{KOVA_SELECTED.name}</span>
+                        <span class="shrink-0 rounded border border-flame/50 px-1 py-px font-mono text-[7px] tracking-[0.08em] text-flame">
+                          SHARED
+                        </span>
+                      </span>
+                      <span class="shrink-0 font-mono text-[10px] text-ash" aria-hidden="true">×</span>
+                    </div>
+
+                    <div class="mt-1.5 flex items-center gap-2.5 border-b border-line pb-1.5 font-mono text-[9px] tracking-[0.08em] uppercase">
+                      <span class="border-b border-flame pb-1 text-bone">Preview</span>
+                      <span class="text-ash">Metadata</span>
+                      <span class="text-ash">Versions</span>
+                    </div>
+
+                    <div class="mt-2 flex flex-wrap gap-1 font-mono text-[9px]">
+                      <span class="rounded border border-line px-1.5 py-1 text-bone/80">↓ Download</span>
+                      <span class="rounded border border-line px-1.5 py-1 text-bone/80">⧉ Copy link</span>
+                    </div>
+
+                    <div class="relative mx-auto mt-2 h-[76px] w-full max-w-[172px] overflow-hidden rounded border border-line bg-char sm:mx-0 sm:max-w-none">
+                      <span class="absolute inset-0" set:html={KOVA_PHOTO} />
+                    </div>
+
+                    <div class="mt-2 rounded border border-flame/40 bg-flame/5 p-2">
+                      <div class="flex items-center justify-between gap-2 font-mono text-[9px]">
+                        <span class="text-flame">Active share link</span>
+                        <span class="rounded border border-flame/50 px-1 py-0.5 text-[7px] text-flame">DOWNLOAD</span>
+                      </div>
+                      <p class="mt-1 truncate rounded border border-line bg-ink px-1.5 py-1 font-mono text-[8px] text-ash">
+                        https://kova.rlab/s/sunset
+                      </p>
+                      <div class="mt-1 flex items-center justify-between gap-2 font-mono text-[9px] text-ash">
+                        <span>3 downloads</span>
+                        <span>exp 12/18/2026</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex shrink-0 items-center justify-between border-t border-line px-4 py-2 font-mono text-[9px] text-ash">
+                  <span class="flex items-center gap-1.5">
+                    <span class="h-1.5 w-1.5 animate-blink bg-flame" />
+                    Cloudflare R2 · connected
+                  </span>
+                  <span>142 indexed</span>
+                </div>
               </div>
             )}
           </article>
@@ -88,49 +375,3 @@ const STATUS_DOT = { lit: 'bg-flame', kindling: 'bg-flame/50', spark: 'bg-ash' }
     </div>
   </div>
 </section>
-
-<script>
-  // Illustrative only — not real data.
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SOURCES = ['api', 'web', 'worker', 'auth', 'billing', 'edge'];
-  const MESSAGES = {
-    info: ['request completed 200', 'job finished in 84ms', 'cache warm, 1.2k keys', 'user session refreshed', 'deploy healthy'],
-    warn: ['slow query 612ms', 'retrying upstream (2/3)', 'queue depth 340'],
-    error: ['upstream timeout after 5000ms', 'payment webhook failed 502', 'db connection reset'],
-  } as const;
-  type Level = keyof typeof MESSAGES;
-  const LEVEL_CLASS: Record<Level, string> = { info: 'text-ash', warn: 'text-bone', error: 'text-flame' };
-  const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
-  const pad = (n: number) => String(n).padStart(2, '0');
-
-  const line = (ago = 0) => {
-    const r = Math.random();
-    const level: Level = r < 0.72 ? 'info' : r < 0.9 ? 'warn' : 'error';
-    const d = new Date(Date.now() - ago);
-    const li = document.createElement('li');
-    li.className = 'flex gap-3 whitespace-nowrap';
-    const cells: [string, string][] = [
-      [`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`, 'text-ash/70'],
-      [level, `${LEVEL_CLASS[level]} w-11 uppercase`],
-      [pick(SOURCES), 'text-ash w-14'],
-      [pick(MESSAGES[level]), `${level === 'error' ? 'text-flame' : 'text-bone/80'} truncate`],
-    ];
-    for (const [text, cls] of cells) {
-      const span = document.createElement('span');
-      span.className = cls;
-      span.textContent = text;
-      li.append(span);
-    }
-    return li;
-  };
-
-  document.querySelectorAll<HTMLElement>('[data-log-tail]').forEach((list) => {
-    for (let i = 0; i < 10; i++) list.append(line((10 - i) * (700 + Math.random() * 900)));
-    if (reduce) return;
-    window.setInterval(() => {
-      if (document.hidden) return;
-      list.append(line());
-      while (list.children.length > 11) list.firstElementChild?.remove();
-    }, 900);
-  });
-</script>
